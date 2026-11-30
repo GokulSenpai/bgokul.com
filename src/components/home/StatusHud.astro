@@ -5,9 +5,11 @@
  *
  * The battery is the device's own where that makes sense: on phones and
  * tablets (touch screens) it reads the real level and charging state, if
- * the browser shares it (Chrome and Android browsers do; Safari and
- * Firefox don't, and then it just shows full). Computers show full: a
- * desktop is always "plugged in".
+ * the browser shares it. Chrome and most Android browsers do; Safari (so
+ * every iPhone browser) and Firefox don't, and Brave blocks it on purpose
+ * (or reports a fake 100%), since sites can use it to track people. Then
+ * there's no battery shown at all rather than a made-up one. Computers
+ * show full: a desktop is always "plugged in".
  *
  * It stays up in ambient mode, as a quiet clock over the scene.
  */
@@ -57,17 +59,22 @@
 
     let bat: Battery | null = null;
     const update = () => bat && show(bat.level, bat.charging);
-    const nav = navigator as Navigator & { getBattery?: () => Promise<Battery> };
-    if (matchMedia("(pointer: coarse)").matches && nav.getBattery) {
-      nav
-        .getBattery()
-        .then(b => {
-          bat = b;
-          update();
-          b.addEventListener("levelchange", update);
-          b.addEventListener("chargingchange", update);
-        })
-        .catch(() => {});
+    const nav = navigator as Navigator & { getBattery?: () => Promise<Battery>; brave?: unknown };
+    if (matchMedia("(pointer: coarse)").matches) {
+      // Phones and tablets: hidden until there's a real reading.
+      batt.hidden = true;
+      if (nav.getBattery && !nav.brave) {
+        nav
+          .getBattery()
+          .then(b => {
+            bat = b;
+            update();
+            batt.hidden = false;
+            b.addEventListener("levelchange", update);
+            b.addEventListener("chargingchange", update);
+          })
+          .catch(() => {});
+      }
     }
 
     stop = () => {
@@ -83,6 +90,9 @@
 </script>
 
 <style>
+  /* A panel like the Ambient mode button opposite, day or night. The
+     numbers are in the regular face: the pixel font's 2 and 5 read badly
+     at this size. */
   .status {
     position: absolute;
     top: clamp(1rem, 3vh, 1.6rem);
@@ -90,27 +100,38 @@
     z-index: 2;
     display: flex;
     align-items: center;
-    gap: 0.7em;
+    gap: 0.75rem;
     min-height: 40px;
-    font-family: var(--font-pixel), monospace;
-    font-size: clamp(0.85rem, 1.4vw, 1.05rem);
-    letter-spacing: 0.06em;
-    color: var(--moon, #efecdc);
-    text-shadow: 0.07em 0.07em 0 rgb(5 6 20 / 0.9);
+    padding: 0 0.85rem;
+    border: 2px solid rgb(154 160 214 / 0.35);
+    border-radius: 4px;
+    background: rgb(12 14 42 / 0.85);
+    box-shadow: 3px 3px 0 rgb(3 4 14 / 0.6);
+    font-family: var(--font-console), system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #efecdc;
     pointer-events: none;
     font-variant-numeric: tabular-nums;
+  }
+  .st-date {
+    font-weight: 400;
+    color: #9aa0d6;
   }
   @media (max-width: 767px) {
     .status {
       top: 0.75rem;
+      font-size: 0.9rem;
+      gap: 0.55rem;
+      padding: 0 0.65rem;
     }
-  }
-  :global(html[data-scene="day"]) .status {
-    color: #0f1b36;
-    text-shadow: 0 0 3px rgb(255 255 255 / 0.95), 0 0 8px rgb(255 255 255 / 0.7);
   }
 
   /* The battery: an outline with a nub on the right and three cells. */
+  .st-batt[hidden] {
+    display: none;
+  }
   .st-batt {
     position: relative;
     display: inline-block;
@@ -119,7 +140,6 @@
     margin-left: 0.15em;
     border: 2px solid currentColor;
     border-radius: 2px;
-    box-shadow: 0.07em 0.07em 0 rgb(5 6 20 / 0.9);
   }
   .st-batt::after {
     content: "";
@@ -137,14 +157,11 @@
     display: flex;
     gap: 2px;
   }
+  /* Battery colours as everyone knows them: green, and red when low. */
   .st-cells i {
     flex: 1;
-    background: #7fd6ff;
+    background: #4ade80;
     opacity: 0.12;
-  }
-  /* By day: dark cells, so they show against the bright sky. */
-  :global(html[data-scene="day"]) .st-cells i {
-    background: #1d4fb8;
   }
   /* Filled cells, counting from the left. */
   .st-batt[data-cells="1"] i:nth-child(-n + 1),
@@ -153,9 +170,8 @@
     opacity: 1;
   }
   /* Low: the last cell goes red and blinks. */
-  .st-batt.is-low i,
-  :global(html[data-scene="day"]) .st-batt.is-low i {
-    background: #ff5a5a;
+  .st-batt.is-low i {
+    background: #f87171;
   }
   .st-batt.is-low i:first-child {
     animation: st-low 1s steps(1) infinite;

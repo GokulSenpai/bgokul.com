@@ -9,7 +9,7 @@
 
 <button type="button" class="scene-switch" data-scene-switch hidden>
   <span class="ss-kicker" aria-hidden="true">✦</span>
-  <span data-scene-label>Auto</span>
+  <span class="ss-auto" data-scene-auto>Auto: </span><span data-scene-label>Night</span>
 </button>
 
 <script>
@@ -28,12 +28,16 @@
     ctrl = new AbortController();
     const { signal } = ctrl;
     const label = btn.querySelector<HTMLElement>("[data-scene-label]")!;
+    const auto = btn.querySelector<HTMLElement>("[data-scene-auto]")!;
 
     const show = () => {
       btn.hidden = !(isPlatinum() && document.querySelector("[data-night]"));
       const c = sceneChoice();
-      const name = c === "auto" ? `Auto: ${clockScene() === "day" ? "Day" : "Night"}` : c === "day" ? "Day" : "Night";
-      label.textContent = name;
+      const scene = c === "auto" ? (clockScene() === "day" ? "Day" : "Night") : c === "day" ? "Day" : "Night";
+      const name = c === "auto" ? `Auto: ${scene}` : scene;
+      // "Auto: " is its own span: phones hide it to save room (see below).
+      auto.hidden = c !== "auto";
+      label.textContent = scene;
       btn.setAttribute("aria-label", `Scene: ${name}. Switch scene`);
     };
     show();
@@ -93,5 +97,15 @@
   .ss-kicker {
     font-size: 0.8rem;
     line-height: 1;
+  }
+  /* Phones: just "✦ Night" (or Day), so the clock and both buttons fit
+     on one row at the top. */
+  @media (max-width: 767px) {
+    .ss-auto {
+      display: none;
+    }
+  }
+  .ss-auto[hidden] {
+    display: none;
   }
 </style>

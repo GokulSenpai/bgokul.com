@@ -31,3 +31,7 @@ game images/
 
 # search index: rebuilt by every build (npm run build)
 public/pagefind/
+
+# Personal files: never committed or published (phone, signature,
+# the old resume, private PDFs). See scripts/resume-pdf.mjs.
+private/

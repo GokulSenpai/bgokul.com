@@ -157,6 +157,7 @@ const mottle = svg(
     if (!el || el.dataset.ready) return;
     el.dataset.ready = "1";
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const card = el.querySelector<HTMLElement>(".card")!;
 
     const ac = new AbortController();
     const { signal } = ac;
@@ -166,8 +167,18 @@ const mottle = svg(
     const lean = (x: number, y: number) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        el.style.setProperty("--ry", `${(x * 17).toFixed(2)}deg`);
-        el.style.setProperty("--rx", `${(-y * 13).toFixed(2)}deg`);
+        const ry = x * 17;
+        const rx = -y * 13;
+        el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+        el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+        // Tilting brings one edge towards you, and with perspective it
+        // grows past the card's flat outline (and the corner brackets).
+        // Push the card back by exactly as much as its nearest corner came
+        // forward: the far side shrinks a little, the near side never
+        // grows past where the flat card was.
+        const rad = Math.PI / 180;
+        const tz = (card.offsetWidth / 2) * Math.abs(Math.sin(ry * rad)) + (card.offsetHeight / 2) * Math.abs(Math.sin(rx * rad));
+        el.style.setProperty("--tz", `${(-tz).toFixed(1)}px`);
         // The shadow falls away from the raised edge.
         el.style.setProperty("--sx", `${(-x * 28).toFixed(1)}px`);
         el.style.setProperty("--sy", `${(30 - y * 20).toFixed(1)}px`);
@@ -281,7 +292,12 @@ const mottle = svg(
     const card = document.querySelector<HTMLElement>(".tilt");
     const target = document.querySelector<HTMLElement>(".sys-name");
     const item = document.querySelector<HTMLElement>(".item");
-    if (!card || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!card) return;
+    // Back down among the page's layers (it sits above the CRT look while
+    // you hold it), so it goes under the fade to black and the sparkle it
+    // turns into shows on top, as before.
+    card.style.zIndex = "auto";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     item?.animate(
       [{ transform: "none", opacity: 1 }, { transform: "scaleY(0.02)", opacity: 0.6, offset: 0.8 }, { transform: "scaleY(0)", opacity: 0 }],
       { duration: 200, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" }
@@ -431,6 +447,9 @@ const mottle = svg(
   /* Sized by the screen height so it's the hero on big monitors too. */
   .tilt {
     position: relative;
+    /* Above the CRT look (CrtOverlay.astro): the card is the one thing in
+       your hand, not on the screen, so it stays clean and crisp. */
+    z-index: 2147483001;
     width: min(100%, 900px, 50svh * 1.75);
     perspective: 1400px;
   }
@@ -596,7 +615,9 @@ const mottle = svg(
       0 4px 0 #aea99f,
       0 5px 4px rgb(0 0 0 / 0.45),
       var(--sx, 0px) var(--sy, 30px) 60px -18px rgb(0 0 0 / 0.85);
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    /* --tz pushes the card back as it tilts (see lean()), so its nearest
+       edge never grows past the corner brackets. */
+    transform: translateZ(var(--tz, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
     animation: deal 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }

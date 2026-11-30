@@ -172,7 +172,7 @@ const ALWAYS_BOOT = false;
     <div class="hud-tr">
       <SceneSwitch />
       <button type="button" class="ambient-btn" data-ambient title="Hide everything and go fullscreen. Esc to exit.">
-        <span class="amb-icon" aria-hidden="true">⛶</span> Ambient mode
+        <span class="amb-icon" aria-hidden="true">⛶</span><span class="amb-text"> Ambient mode</span>
       </button>
     </div>
     <button type="button" class="ambient-exit" data-ambient-exit aria-label="Exit ambient mode">✕</button>
@@ -418,7 +418,7 @@ const ALWAYS_BOOT = false;
       content.inert = true;
       aimAt(null);
       document.documentElement.requestFullscreen?.().catch(() => {});
-      ambHint.textContent = matchMedia("(hover: none)").matches ? "Tap ✕ to exit" : "Press Esc to exit";
+      ambHint.textContent = matchMedia("(hover: none)").matches ? "Tap the screen, then ✕ to exit" : "Press Esc to exit";
       ambHint.classList.remove("is-shown");
       void ambHint.offsetWidth;
       ambHint.classList.add("is-shown");
@@ -427,7 +427,8 @@ const ALWAYS_BOOT = false;
       if (!ambient) return;
       ambient = false;
       window.clearTimeout(seaTimer);
-      root.classList.remove("is-ambient");
+      window.clearTimeout(wakeTimer);
+      root.classList.remove("is-ambient", "is-woken");
       html.classList.remove("ambient");
       content.inert = false;
       ambHint.classList.remove("is-shown");
@@ -436,6 +437,21 @@ const ALWAYS_BOOT = false;
     };
     ambBtn.addEventListener("click", enterAmbient, { signal });
     ambExit.addEventListener("click", exitAmbient, { signal });
+    // Ambient is just the scene. A tap (or click) anywhere brings up the
+    // clock, battery and ✕ for a few seconds, then they fade again; each
+    // tap starts the few seconds over. (Taps still poke the scene.)
+    let wakeTimer = 0;
+    root.addEventListener(
+      "pointerdown",
+      () => {
+        if (!ambient) return;
+        root.classList.add("is-woken");
+        window.clearTimeout(wakeTimer);
+        wakeTimer = window.setTimeout(() => root.classList.remove("is-woken"), 4000);
+        timers.push(wakeTimer);
+      },
+      { signal }
+    );
     document.addEventListener(
       "fullscreenchange",
       () => {
@@ -1059,12 +1075,13 @@ const ALWAYS_BOOT = false;
     transition: opacity 0.7s ease;
   }
   /* Phones: a little higher, so it isn't crowding the heading below. */
-  /* Also clear of the status corner (date, time, battery) on the left: a
-     button that doesn't fit wraps onto a second row. */
+  /* Also clear of the status panel (date, time, battery) on the left: a
+     button that doesn't fit wraps onto a second row. (Phones show the
+     Ambient button as just its icon, so the row fits; see below.) */
   @media (max-width: 767px) {
     .hud-tr {
       top: 0.75rem;
-      left: calc(var(--pad) + 10rem);
+      left: calc(var(--pad) + 11.5rem);
     }
   }
   .ambient-btn {
@@ -1093,6 +1110,21 @@ const ALWAYS_BOOT = false;
     border-color: #ffd27a;
     color: #ffd27a;
   }
+  /* Phones: the Ambient button is just its icon, so the clock, the scene
+     switch and it all fit on one row (its name stays for screen readers). */
+  @media (max-width: 767px) {
+    .amb-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .ambient-btn {
+      padding: 0 0.75rem;
+    }
+  }
   .amb-icon {
     font-size: 1rem;
     line-height: 1;
@@ -1109,6 +1141,17 @@ const ALWAYS_BOOT = false;
   .title-screen:global(.is-ambient) {
     cursor: none;
   }
+  /* In ambient, the clock and the ✕ hide too, until a tap wakes them
+     (the "is-woken" class, for 4 seconds). */
+  :global(.status),
+  .ambient-exit {
+    transition: opacity 0.5s ease;
+  }
+  .title-screen:global(.is-ambient:not(.is-woken)) .ambient-exit,
+  :global(.title-screen.is-ambient:not(.is-woken) .status) {
+    opacity: 0;
+    pointer-events: none;
+  }
   /* The shading that keeps the menu readable isn't needed with no menu. */
   .shade {
     transition: opacity 0.7s ease;
@@ -1116,7 +1159,8 @@ const ALWAYS_BOOT = false;
   .title-screen:global(.is-ambient) .shade {
     opacity: 0.2;
   }
-  /* The exit ✕: only on touch screens (no Esc key there). */
+  /* The exit ✕: only on touch screens (no Esc key there), and only after
+     a tap (see above). */
   .ambient-exit {
     position: fixed;
     top: 0.75rem;

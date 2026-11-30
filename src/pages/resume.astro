@@ -12,154 +12,15 @@ import Footer from "@/components/Footer.astro";
 import BackToTopButton from "@/components/BackToTopButton.astro";
 import config from "@/config";
 
-// The PDF lives in Google Drive. To update it, replace the file in Drive
-// (keeping the same share link) or paste a new file id here.
-const DRIVE_FILE_ID = "1IMn1_Tf4NLEfyEQ-ALgu7yjJ9Hpcaq4j";
-const driveDownloadUrl = `https://drive.google.com/uc?export=download&id=${DRIVE_FILE_ID}`;
-const driveViewUrl = `https://drive.google.com/file/d/${DRIVE_FILE_ID}/view`;
+// The PDF is made from the same data (src/data/resume.ts) by
+// `npm run resume:pdf`, and served from the site itself.
+const PDF = "/resume.pdf";
+const PDF_NAME = "Gokul_Naga_Sai_Resume.pdf";
 
 const linkedin = config.socials.find(s => s.name === "linkedin")?.url;
 const mail = config.socials.find(s => s.name === "mail")?.url;
 
-type Tag = "new" | "tuned" | "improved" | "result" | "award";
-type Release = {
-  id: string;
-  version: string;
-  /** Short name for the version index. */
-  short: string;
-  live?: boolean;
-  role: string;
-  place: string;
-  /** Company website; the name links here instead of using their logo. */
-  url?: string;
-  /** Sampled from the company's logo (PlaySimple is white). */
-  brand: string;
-  dates: string;
-  /** Games in this build: a name, or [name, store link]. */
-  titles?: (string | [string, string])[];
-  /** Note text may hold a simple <a> link. */
-  notes: [Tag, string][];
-};
-
-const releases: Release[] = [
-  {
-    id: "ea",
-    version: "4.0",
-    short: "EA",
-    live: true,
-    role: "Game Designer",
-    place: "Electronic Arts",
-    url: "https://www.ea.com",
-    brand: "#2459f7",
-    dates: "May 2024 – now",
-    titles: [
-      ["Madden NFL", "https://play.google.com/store/apps/details?id=com.ea.gp.maddennfl21mobile&hl=en_US"],
-      ["College Football", "https://play.google.com/store/apps/details?id=com.ea.gp.collegefbmobile&hl=en_US"],
-      ["Need for Speed", "https://play.google.com/store/apps/details?id=com.ea.game.nfs14_row&hl=en_US"],
-      // NBA Live and NBA Next are the same app. Its store page
-      // (com.ea.gp.nbamobile) only opens for people who already have the
-      // app; anyone else gets "Not found" (checked Nov 2026), so no link.
-      // Its installs (100M+) still count in the downloads figure.
-      "NBA Live",
-      "NBA Next",
-    ],
-    notes: [
-      ["new", "Designed and ran live events across NBA, Madden, NFS, and College Football."],
-      ["new", "Owned a live game mode from setup to launch, and trained the team to run it."],
-      ["new", "Made event templates and features that players praised in community feedback. The NBA Love Promo was mine."],
-      ["tuned", "Tested ideas with paper and Unity prototypes before they went into production."],
-      ["improved", "Built templates and guides that cut the team's documentation and build time by about half."],
-      ["improved", "Ramped up quickly on each new title, mentored a new designer, and never missed a deadline."],
-      ["award", `Won People's Choice at our studio's first game jam with <a href="/portfolio/design/project-reboot">Project Reboot</a>.`],
-    ],
-  },
-  {
-    id: "playsimple",
-    version: "3.0",
-    short: "PlaySimple",
-    role: "Jr. Game Designer",
-    place: "PlaySimple Games",
-    url: "https://www.playsimple.in",
-    brand: "#ffffff",
-    dates: "Oct 2022 – Mar 2023",
-    titles: [["Jigsaw", "https://play.google.com/store/apps/details?id=in.playsimple.jigsaw_puzzle&hl=en"]],
-    notes: [
-      ["new", "Designed the Story Event, a hit for retention and engagement that other games in the studio wanted to copy."],
-      ["new", "Designed the first-time user flow, progression and puzzle-piece sorting."],
-      ["tuned", "Tuned the sorting with paper prototypes and in-person playtests."],
-      ["new", "Shipped one large or two small features a week, backed by market research and content analysis."],
-    ],
-  },
-  {
-    id: "byjus",
-    version: "2.0",
-    short: "BYJU'S",
-    role: "Game Designer",
-    place: "BYJU'S",
-    url: "https://byjus.com",
-    brand: "#813589",
-    dates: "Oct 2021 – Oct 2022",
-    titles: [["BYJU'S – The Learning App", "https://play.google.com/store/apps/details?id=com.byjus.thelearningapp&hl=en_IN&gl=US"]],
-    notes: [
-      ["new", "Designed 50+ learning games for children in 2D, 3D and VR, working on two or three storyboards a week."],
-      ["result", "Achieved completion above 70% across 200+ experiences."],
-      ["improved", "Built templates for producing games at scale. Took each game from its learning objective through the design doc, vendor art reviews and playtesting."],
-    ],
-  },
-  {
-    id: "gamitronics",
-    version: "1.0",
-    short: "Gamitronics",
-    role: "Gameplay Programmer Intern",
-    place: "Gamitronics",
-    url: "https://www.gamitronics.com",
-    brand: "#ffa743",
-    dates: "Jul 2020 – Jan 2021",
-    titles: [
-      ["Chhota Bheem", "https://apps.apple.com/us/app/play-with-mighty-little-bheem/id1543145665"],
-      // Not on the stores any more.
-      "Servo Drive",
-    ],
-    notes: [
-      ["new", "Built games for clients on several platforms."],
-      ["improved", "Maintained a shipped title and added a new in-game event to it."],
-    ],
-  },
-  {
-    id: "university",
-    version: "0.1",
-    short: "University",
-    role: "Bachelor of Technology, Computer Science",
-    place: "Jawaharlal Nehru Fine Arts University",
-    brand: "#a3a3a3",
-    dates: "2017 – 2021",
-    notes: [["result", "Graduated with a CGPA of 9.0."]],
-  },
-];
-
-// System requirements, in the order given.
-const requirements = [
-  {
-    label: "Design",
-    items: [
-      "Paper prototyping",
-      "Playtesting",
-      "Breakdowns",
-      "Googling",
-      "Design docs",
-      "Onboarding (FTUE)",
-      "Systems & progression",
-      "Live ops",
-      "Economy & rewards",
-      "Narrative design",
-    ],
-  },
-  {
-    label: "Build",
-    items: ["Godot", "Unity", "C#", "XML", "Git", "Spreadsheets", "Figma", "Photoshop", "FL Studio"],
-  },
-  { label: "Languages", items: ["English", "Hindi", "Telugu"] },
-];
+import { PROFILE, FIGURES, RELEASES as releases, ENGINES, REQUIREMENTS as requirements } from "@/data/resume";
 
 ---
 
@@ -185,33 +46,27 @@ const requirements = [
         <span class="live-dot" aria-hidden="true"></span>
         Patch notes <span class="sep">/</span> build 4.0 is live
       </p>
-      <h1>Gokul Naga Sai</h1>
-      <p class="role">Game Designer at <a href="https://www.ea.com" target="_blank" rel="noopener noreferrer">Electronic Arts</a></p>
-      <p class="bio">
-        When I'm not designing games, I write stories and build worlds. I also
-        read, explore on my motorcycle, and try more new things than I have
-        time for.
+      <h1>{PROFILE.name}</h1>
+      <p class="role">
+        {PROFILE.role} at <a href={PROFILE.employer.url} target="_blank" rel="noopener noreferrer">{PROFILE.employer.name}</a>
       </p>
+      <p class="engines">
+        <span class="engines-label">Engines</span>
+        {ENGINES.map(e => <span class="engine" style={`--engine: ${e.colour}`}>{e.name}</span>)}
+      </p>
+      <p class="bio">{PROFILE.bio}</p>
       <div class="actions">
-        <a href={driveDownloadUrl} class="download">
+        <a href={PDF} download={PDF_NAME} class="download">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
           Download PDF
         </a>
+        {/* A preview page: phones often can't show a PDF, and some browsers just download it. */}
+        <a href="/resume/print" class="text-link">View PDF</a>
         {mail && <a href={mail} class="text-link">Email</a>}
         {linkedin && <a href={linkedin} class="text-link" target="_blank" rel="noopener noreferrer">LinkedIn</a>}
       </div>
       <dl class="figures">
-        <div><dt>years making games</dt><dd>6</dd></div>
-        <div><dt>EA titles</dt><dd>5</dd></div>
-        <div><dt>games designed</dt><dd>50+</dd></div>
-        {/* Google Play install badges, read Nov 2026 (lower bounds):
-            NBA Live Mobile 100M+ (seen signed in; the page is hidden from
-            anyone without the app), NFS No Limits 100M+, BYJU'S 100M+,
-            Madden NFL Mobile 10M+, Jigsaw Puzzle Explorer 5M+, EA College
-            Football Mobile 100K+. Chhota Bheem (App Store, no counts) isn't
-            included. Reach, not authorship: the label says "games I've
-            worked on". */}
-        <div><dt>downloads across games I've worked on</dt><dd>315M+</dd></div>
+        {FIGURES.map(f => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
       </dl>
     </header>
 
@@ -223,7 +78,11 @@ const requirements = [
           <span class="v">{r.version}</span> {r.short}
         </a>
       ))}
-      <span class="index-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> Releases</span>
+      <span class="index-keys">
+        <button type="button" data-rel-step="-1" aria-label="Previous release"><kbd>←</kbd></button>
+        <button type="button" data-rel-step="1" aria-label="Next release"><kbd>→</kbd></button>
+        <span aria-hidden="true">Releases</span>
+      </span>
     </nav>
 
     <!-- Releases, newest first -->
@@ -281,11 +140,13 @@ const requirements = [
       <h2 id="reqs" class="section-title">System requirements</h2>
       <dl>
         {requirements.map(r => (
-          <div class="req">
+          <div class:list={["req", { "req--engines": r.engines }]}>
             <dt>{r.label} <span class="req-count">{r.items.length}</span></dt>
             <dd>
               <ul class="req-items">
-                {r.items.map(i => <li>{i}</li>)}
+                {r.engines
+                  ? ENGINES.map(e => <li class="engine" style={`--engine: ${e.colour}`}>{e.name}</li>)
+                  : r.items.map(i => <li>{i}</li>)}
               </ul>
             </dd>
           </div>
@@ -294,7 +155,7 @@ const requirements = [
     </section>
 
     <p class="pdf-note">
-      Prefer paper? <a href={driveViewUrl} target="_blank" rel="noopener noreferrer">Open the PDF in Google Drive</a>
+      Prefer paper? <a href="/resume/print">View the PDF</a>
     </p>
 
     <!-- Off to the games -->
@@ -376,6 +237,10 @@ const requirements = [
       const links = [...page.querySelectorAll<HTMLAnchorElement>("[data-rel]")];
       const rels = links.map(a => document.getElementById(a.dataset.rel!)!).filter(Boolean);
       let cur = -1;
+      const show = (i: number) => {
+        cur = i;
+        links.forEach((a, k) => a.classList.toggle("is-current", k === cur));
+      };
       const mark = () => {
         const line = window.innerHeight * 0.35;
         let i = -1;
@@ -383,16 +248,41 @@ const requirements = [
           if (r.getBoundingClientRect().top <= line) i = k;
         });
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) i = rels.length - 1;
-        if (i === cur) return;
-        cur = i;
-        links.forEach((a, k) => a.classList.toggle("is-current", k === cur));
+        if (i !== cur) show(i);
       };
       mark();
-      window.addEventListener("scroll", mark, { signal, passive: true });
-      const jump = (i: number) => {
-        const r = rels[Math.max(0, Math.min(rels.length - 1, i))];
-        r?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      // A jump (← / →) picks the release itself, and it stays picked until
+      // the visitor scrolls on their own. Near the bottom the last releases
+      // can't scroll up to the top, so going by the scroll position alone,
+      // ← from the last one would never get anywhere.
+      let held = false;
+      let jumping = 0;
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (jumping) return;
+          held = false;
+          mark();
+        },
+        { signal, passive: true }
+      );
+      const settle = () => {
+        window.clearTimeout(jumping);
+        jumping = 0;
       };
+      window.addEventListener("scrollend", settle, { signal });
+      const jump = (i: number) => {
+        const k = Math.max(0, Math.min(rels.length - 1, i));
+        show(k);
+        held = true;
+        window.clearTimeout(jumping);
+        // (Browsers without "scrollend": let go after the scroll's had time.)
+        jumping = window.setTimeout(settle, 900);
+        rels[k]?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      };
+      page.querySelectorAll<HTMLButtonElement>("[data-rel-step]").forEach(b =>
+        b.addEventListener("click", () => jump((held || cur >= 0 ? cur : 0) + Number(b.dataset.relStep)), { signal })
+      );
       document.addEventListener(
         "keydown",
         e => {
@@ -663,6 +553,29 @@ const requirements = [
     color: #efecdc;
     font-family: inherit;
     font-size: 0.65rem;
+    transition:
+      transform 0.1s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  /* The ← → keys are buttons too: click to move between releases. */
+  .index-keys button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .index-keys button:is(:hover, :focus-visible) kbd {
+    border-color: rgb(255 210 122 / 0.8);
+    color: #ffd27a;
+  }
+  .index-keys button:active kbd {
+    transform: translateY(1px);
+    border-bottom-width: 2px;
+  }
+  .index-keys button:focus-visible {
+    outline: none;
   }
   @media (hover: none) {
     .index-keys {
@@ -872,6 +785,58 @@ const requirements = [
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: var(--muted);
+  }
+  /* Engines: chips under the role, and leading the requirements. Each
+     has a dot in the engine's own colour. */
+  .engines {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.9rem 0 0;
+  }
+  .engines-label {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-right: 0.2rem;
+  }
+  .engine {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.8rem 0.3rem 0.65rem;
+    border: 2px solid rgb(255 255 255 / 0.22);
+    border-radius: 4px;
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 3px 3px 0 rgb(3 4 14 / 0.6);
+    font-family: var(--font-pixel), monospace;
+    font-size: 1.05rem;
+    color: #fff;
+  }
+  .engine::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    background: var(--engine);
+    box-shadow: 0 0 8px var(--engine);
+  }
+  .req--engines .req-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  /* (Undo the plain list's dash for the chips.) */
+  .req--engines .req-items li.engine {
+    padding-left: 0.65rem;
+  }
+  .req--engines .req-items li.engine::before {
+    position: static;
+    width: 0.55rem;
+    height: 0.55rem;
+    background: var(--engine);
   }
   .reqs {
     margin-top: clamp(3rem, 8vh, 4.5rem);

@@ -11,7 +11,7 @@ export const homeTips: string[] = [
   "On the Games screen, Esc switches the console off.",
   "The business card on Contact tilts if you move your mouse.",
   "Every job on my resume is a game update. Build 4.0 is live.",
-  "Project Reboot won People's Choice at a game jam.",
+  "Project Reboot won a game jam.",
   "Arrow keys and Enter work on this menu.",
   "Tap the sea. Then try the sky.",
   "At night, the lighthouse follows whatever you pick on this menu.",
