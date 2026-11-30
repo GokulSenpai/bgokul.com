@@ -796,6 +796,11 @@ export function whooshOut() {
 let sfxCtx: AudioContext | null = null;
 let sfxOut: AudioNode | null = null;
 export function sfx(notes: number[], gap = 0.1, vol = 0.06) {
+  // Sound switched off (the main menu's Sound toggle): no menu sounds
+  // either, wherever they're called from.
+  try {
+    if (localStorage.getItem("titleSound") === "off") return;
+  } catch {}
   try {
     if (!sfxCtx) {
       sfxCtx = new AudioContext();
