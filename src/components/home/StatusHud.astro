@@ -1,0 +1,201 @@
+---
+/**
+ * The home screen's status corner, like a handheld's: the date, the time
+ * and a battery.
+ *
+ * The battery is the device's own where that makes sense: on phones and
+ * tablets (touch screens) it reads the real level and charging state, if
+ * the browser shares it (Chrome and Android browsers do; Safari and
+ * Firefox don't, and then it just shows full). Computers show full: a
+ * desktop is always "plugged in".
+ *
+ * It stays up in ambient mode, as a quiet clock over the scene.
+ */
+---
+
+<div class="status" aria-label="Status">
+  <span class="st-date" data-st-date></span>
+  <span class="st-time" data-st-time></span>
+  <span class="st-batt" data-st-batt role="img" aria-label="Battery full">
+    <span class="st-cells"><i></i><i></i><i></i></span>
+  </span>
+</div>
+
+<script>
+  type Battery = EventTarget & { level: number; charging: boolean };
+  let stop: (() => void) | null = null;
+
+  function initStatus() {
+    stop?.();
+    const root = document.querySelector<HTMLElement>(".status");
+    if (!root) return;
+    const date = root.querySelector<HTMLElement>("[data-st-date]")!;
+    const time = root.querySelector<HTMLElement>("[data-st-time]")!;
+    const batt = root.querySelector<HTMLElement>("[data-st-batt]")!;
+
+    // The clock: month/day and the time, in the visitor's own format,
+    // ticking over on the minute.
+    let tick = 0;
+    const clock = () => {
+      const now = new Date();
+      date.textContent = now.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
+      time.textContent = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      tick = window.setTimeout(clock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+    };
+    clock();
+
+    // The battery: three cells, like the old handhelds.
+    const show = (level: number, charging: boolean) => {
+      const pct = Math.round(level * 100);
+      batt.dataset.cells = String(level > 0.66 ? 3 : level > 0.33 ? 2 : 1);
+      batt.classList.toggle("is-low", !charging && level <= 0.2);
+      batt.classList.toggle("is-charging", charging && level < 1);
+      batt.setAttribute("aria-label", `Battery ${pct}%${charging ? ", charging" : ""}`);
+      batt.title = `${pct}%${charging ? " (charging)" : ""}`;
+    };
+    show(1, false);
+
+    let bat: Battery | null = null;
+    const update = () => bat && show(bat.level, bat.charging);
+    const nav = navigator as Navigator & { getBattery?: () => Promise<Battery> };
+    if (matchMedia("(pointer: coarse)").matches && nav.getBattery) {
+      nav
+        .getBattery()
+        .then(b => {
+          bat = b;
+          update();
+          b.addEventListener("levelchange", update);
+          b.addEventListener("chargingchange", update);
+        })
+        .catch(() => {});
+    }
+
+    stop = () => {
+      window.clearTimeout(tick);
+      bat?.removeEventListener("levelchange", update);
+      bat?.removeEventListener("chargingchange", update);
+      stop = null;
+    };
+  }
+
+  document.addEventListener("astro:page-load", initStatus);
+  document.addEventListener("astro:before-swap", () => stop?.());
+</script>
+
+<style>
+  .status {
+    position: absolute;
+    top: clamp(1rem, 3vh, 1.6rem);
+    left: var(--pad);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    min-height: 40px;
+    font-family: var(--font-pixel), monospace;
+    font-size: clamp(0.85rem, 1.4vw, 1.05rem);
+    letter-spacing: 0.06em;
+    color: var(--moon, #efecdc);
+    text-shadow: 0.07em 0.07em 0 rgb(5 6 20 / 0.9);
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 767px) {
+    .status {
+      top: 0.75rem;
+    }
+  }
+  :global(html[data-scene="day"]) .status {
+    color: #0f1b36;
+    text-shadow: 0 0 3px rgb(255 255 255 / 0.95), 0 0 8px rgb(255 255 255 / 0.7);
+  }
+
+  /* The battery: an outline with a nub on the right and three cells. */
+  .st-batt {
+    position: relative;
+    display: inline-block;
+    width: 1.9em;
+    height: 0.95em;
+    margin-left: 0.15em;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    box-shadow: 0.07em 0.07em 0 rgb(5 6 20 / 0.9);
+  }
+  .st-batt::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -5px;
+    width: 3px;
+    height: 45%;
+    background: currentColor;
+    transform: translateY(-50%);
+  }
+  .st-cells {
+    position: absolute;
+    inset: 2px;
+    display: flex;
+    gap: 2px;
+  }
+  .st-cells i {
+    flex: 1;
+    background: #7fd6ff;
+    opacity: 0.12;
+  }
+  /* By day: dark cells, so they show against the bright sky. */
+  :global(html[data-scene="day"]) .st-cells i {
+    background: #1d4fb8;
+  }
+  /* Filled cells, counting from the left. */
+  .st-batt[data-cells="1"] i:nth-child(-n + 1),
+  .st-batt[data-cells="2"] i:nth-child(-n + 2),
+  .st-batt[data-cells="3"] i:nth-child(-n + 3) {
+    opacity: 1;
+  }
+  /* Low: the last cell goes red and blinks. */
+  .st-batt.is-low i,
+  :global(html[data-scene="day"]) .st-batt.is-low i {
+    background: #ff5a5a;
+  }
+  .st-batt.is-low i:first-child {
+    animation: st-low 1s steps(1) infinite;
+  }
+  @keyframes st-low {
+    50% {
+      opacity: 0.15;
+    }
+  }
+  /* Charging: the cells fill up one by one, over and over. */
+  .st-batt.is-charging i {
+    opacity: 0.12;
+    animation: st-charge 2.4s steps(1) infinite;
+  }
+  .st-batt.is-charging i:nth-child(1) {
+    animation-name: st-charge-1;
+  }
+  .st-batt.is-charging i:nth-child(2) {
+    animation-name: st-charge-2;
+  }
+  .st-batt.is-charging i:nth-child(3) {
+    animation-name: st-charge-3;
+  }
+  @keyframes st-charge-1 {
+    25%, 100% { opacity: 1; }
+  }
+  @keyframes st-charge-2 {
+    0%, 49% { opacity: 0.12; }
+    50%, 100% { opacity: 1; }
+  }
+  @keyframes st-charge-3 {
+    0%, 74% { opacity: 0.12; }
+    75%, 100% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .st-batt i {
+      animation: none !important;
+    }
+    .st-batt.is-charging i {
+      opacity: 1;
+    }
+  }
+</style>

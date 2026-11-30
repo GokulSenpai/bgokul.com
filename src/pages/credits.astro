@@ -36,14 +36,15 @@ import config from "@/config";
       <p class="kicker">✦ Platinum: Keeper of the Light</p>
       <h1 class="title">Thanks for playing</h1>
       <p class="note">
-        You found everything. I built this place to feel like the games I love, and you played
-        it like one. That means a lot.
+        You found everything! I built this place to feel like home, and you stayed long enough to
+        explore every corner of it. Thank you for visiting. That really means a lot.
       </p>
-      <p class="note">
-        The lighthouse burns gold now, for good. And it's yours to keep: day or night, whenever you
-        like, from the top of the main menu. Your character's wardrobe is open too, on the
-        Achievements screen. Wear any class you like.
-      </p>
+      <p class="note">A few things are yours now:</p>
+      <ul class="unlocks">
+        <li>The lighthouse shines gold, for good.</li>
+        <li>Day or night, whenever you like, from the top of the main menu.</li>
+        <li>Your character's wardrobe, on the Achievements screen. Wear any class you like.</li>
+      </ul>
       <p class="sign">Gokul</p>
 
       <dl class="roll">
@@ -176,6 +177,25 @@ import config from "@/config";
     margin: 0 0 0.8rem;
     color: rgb(239 236 220 / 0.85);
     line-height: 1.6;
+  }
+  /* What the platinum unlocked: a short list with gold stars. */
+  .unlocks {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    color: rgb(239 236 220 / 0.85);
+    line-height: 1.6;
+  }
+  .unlocks li {
+    position: relative;
+    padding-left: 1.4em;
+    margin-bottom: 0.3rem;
+  }
+  .unlocks li::before {
+    content: "✦";
+    position: absolute;
+    left: 0;
+    color: #ffd27a;
   }
   .sign {
     margin: 0 0 1.2rem;

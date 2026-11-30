@@ -45,6 +45,9 @@
 
 <div class="night" aria-hidden="true">
   <canvas data-night></canvas>
+  <!-- The CRT glow: a copy of the scene, blurred and thresholded so only
+       the bright things (moon, lamp, lanterns, beams) bleed light. -->
+  <canvas data-glow></canvas>
 </div>
 
 <script>
@@ -124,6 +127,9 @@
     applyScene();
     canvas.dataset.ready = "1";
     const ctx = canvas.getContext("2d")!;
+    const glow = canvas.parentElement!.querySelector<HTMLCanvasElement>("[data-glow]");
+    const gctx = glow?.getContext("2d") ?? null;
+    let glowAt = -1;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // Achievements: this visit's real time of day (the clock, not the test
@@ -846,7 +852,8 @@
           drawBoat(b);
         }
         // Gulls from pokes.
-        gulls = gulls.filter(g => (g.life += dt) < 6);
+        // Each flies until it's off the screen (not just gone mid-sky).
+        gulls = gulls.filter(g => (g.life += dt) < 60 && g.x > -8 && g.x < W + 8);
         for (const g of gulls) {
           g.x += g.vx * dt;
           drawGull(g.x, g.y + Math.sin(g.life * 3) * 1.5, Math.floor(g.life * 6) % 2);
@@ -1027,6 +1034,16 @@
         ctx.fillRect(lamp.x - 8, lamp.y - 8, 16, 16);
       }
       ctx.restore();
+
+      // The CRT glow follows at 15 fps (it's blurred: nobody can tell), as
+      // a quarter-size copy: the browser's smooth upscale does most of the
+      // blurring, so the CSS blur on top can be small (cheap on phones).
+      if (gctx && (dt === 0 || tq !== glowAt)) {
+        glowAt = tq;
+        const gw = Math.ceil(W / 4), gh = Math.ceil(H / 4);
+        if (glow!.width !== gw || glow!.height !== gh) (glow!.width = gw), (glow!.height = gh);
+        gctx.drawImage(canvas!, 0, 0, gw, gh);
+      }
     }
 
     build();
@@ -1160,5 +1177,27 @@
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
+  }
+  /* The CRT glow (see CrtOverlay.astro): a small copy of the scene,
+     smoothly upscaled, then thresholded so only the bright things (moon,
+     lamp, lanterns, beams) bleed light over the scene. */
+  .night canvas[data-glow] {
+    image-rendering: auto;
+    mix-blend-mode: screen;
+    opacity: 0.42;
+    filter: blur(3px) brightness(1.1) contrast(2.4);
+  }
+  /* By day nearly everything is bright, so only the very brightest (the
+     sun, white sails and clouds) should bloom, and faintly. */
+  :global(html[data-scene="day"]) .night canvas[data-glow] {
+    opacity: 0.16;
+    filter: blur(3px) brightness(0.8) contrast(4);
+  }
+  /* The scene softens a touch, as on an old tube. Desktop only: on phones'
+     dense screens it can't be seen, and it would cost a redraw per frame. */
+  @media (pointer: fine) {
+    .night canvas[data-night] {
+      filter: blur(0.45px) saturate(1.08);
+    }
   }
 </style>

@@ -16,6 +16,7 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import { Font } from "astro:assets";
 import NightScene from "@/components/home/NightScene.astro";
 import SceneSwitch from "@/components/home/SceneSwitch.astro";
+import StatusHud from "@/components/home/StatusHud.astro";
 import Layout from "@/layouts/Layout.astro";
 import TypewriterHeading from "@/components/TypewriterHeading.astro";
 import ComeBackTitle from "@/components/ComeBackTitle.astro";
@@ -165,6 +166,9 @@ const ALWAYS_BOOT = false;
 
     <!-- Top right: the platinum's day/night switch (hidden until then), and
          ambient mode (hide all the UI, go fullscreen, just the scene). -->
+    <!-- Top left: date, time and battery, like a handheld's status corner -->
+
+    <StatusHud />
     <div class="hud-tr">
       <SceneSwitch />
       <button type="button" class="ambient-btn" data-ambient title="Hide everything and go fullscreen. Esc to exit.">
@@ -1049,13 +1053,18 @@ const ALWAYS_BOOT = false;
     top: clamp(1rem, 3vh, 1.6rem);
     right: var(--pad);
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.6rem;
     transition: opacity 0.7s ease;
   }
   /* Phones: a little higher, so it isn't crowding the heading below. */
+  /* Also clear of the status corner (date, time, battery) on the left: a
+     button that doesn't fit wraps onto a second row. */
   @media (max-width: 767px) {
     .hud-tr {
       top: 0.75rem;
+      left: calc(var(--pad) + 10rem);
     }
   }
   .ambient-btn {
